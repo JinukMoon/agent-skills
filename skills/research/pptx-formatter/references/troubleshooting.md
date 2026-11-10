@@ -23,3 +23,6 @@ not guessed.
   is a Korean face, every "inherited" Latin run uses it. Fix the theme, not just the runs.
 - The East Asian theme font is often empty (`<a:ea typeface=""/>`). Korean then comes from
   `<a:font script="Hang" …/>`, and `ppt_fontfix.py` sets that one as well.
+- 2026-11-10 — Inserting a slide from another deck (`Slides.InsertFromFile`) with a different slide size: PowerPoint scales shapes (x0.794 here), but text that had **no explicit `sz`** under `<a:spAutoFit/>` came out as a tiny explicit `sz="556"` (5.6 pt). Fix: find runs with that odd size and set source size x scale. Also the destination theme replaces the source theme fonts and title colors, so re-check titles.
+- 2026-11-10 — Korean decks often carry `latinLnBrk="1"` on paragraphs. After translating to English this breaks words mid-word ("Splitti/ng"). Set `latinLnBrk="0"` on every pPr/lvlNpPr of translated slides.
+- 2026-11-10 — `ppt_diff.py` pairs slides by order, so after inserting slides it reports a false animation FAIL. Match slides by content and compare `<p:timing>` c14n plus the target `spid`s instead.
