@@ -34,12 +34,15 @@ function ShapeOf($sh, $grp) {
   $o = [ordered]@{ id = $sh.Id; name = $sh.Name; grp = $grp; type = $sh.Type; ph = $null;
                    x = $sh.Left; y = $sh.Top; w = $sh.Width; h = $sh.Height; paras = @() }
   try { if ($sh.Type -eq 14) { $o.ph = $sh.PlaceholderFormat.Type } } catch {}
+  try { $o.fill = ($sh.Fill.Visible -eq -1); $o.line = ($sh.Line.Visible -eq -1) } catch {}
   try {
     if ($sh.HasTextFrame -eq -1 -and $sh.TextFrame2.HasText -eq -1) {
       $o.paras = @(TextOf $sh.TextFrame2)
       $tr = $sh.TextFrame2.TextRange
       $o.bx = $tr.BoundLeft; $o.by = $tr.BoundTop; $o.bw = $tr.BoundWidth; $o.bh = $tr.BoundHeight
       $o.autosize = $sh.TextFrame2.AutoSize
+      $o.anchor = $sh.TextFrame2.VerticalAnchor   # 1 top, 3 middle, 4 bottom
+      $o.mt = $sh.TextFrame2.MarginTop; $o.mb = $sh.TextFrame2.MarginBottom
     }
   } catch {}
   return $o

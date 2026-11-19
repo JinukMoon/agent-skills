@@ -63,11 +63,25 @@ $S/ppt_render.sh work/fmt.pptx work/render_fmt                   # compare chang
 Slide numbers in every tool are the 1-based order in the file (cover included), not the
 printed page number.
 
+## Render review checklist (mandatory, every render)
+The audit only catches what has a rule. A report with 0 items does NOT mean the deck is clean.
+Open every changed slide's PNG and check each item below, then say in the report which items you checked:
+1. **Empty band inside a box** — a filled/outlined text box with clearly more space under the text than above it (audit F).
+2. **Empty area inside a card** — the bottom quarter of a card with nothing in it (audit G).
+3. **Side-by-side cards** — same height, same gaps, pills at the same height (audit H).
+4. **Gray box vs. card** — the gray box ends close to the card bottom, or the card is shortened to fit.
+5. **Picture whitespace** — white margins around a placed picture larger than ~0.2 in.
+6. **Overlap and wrapping** — text over shapes, a lone word on the last line, text over the card border.
+7. **Parallel content** — parallel cards hold the same number of lines where possible (shorten or add an item from the source rather than leave a hole).
+
+When the user points out a problem, do not fix only that spot: write a rule for the whole class
+(add or tighten an audit check), rerun it on the WHOLE deck, fix every hit, and only then report.
+
 ## Scripts
 | script | does |
 |---|---|
 | `ppt_dump.sh` (+ `ppt_dump.ps1`) | PowerPoint COM, read-only. Per shape: position and size. Per paragraph: level, alignment, bullet, **lines as PowerPoint wrapped them** (`<BR>` = Shift+Enter). Per run: effective Latin and East Asian font, size, bold, color. Also the text bounds. Never quits a PowerPoint the user already has open |
-| `ppt_audit.py` | Pre-proof report from a dump. A fonts · B same-level sizes · C alignment (1-3 pt) · D line breaks · E overflow. `--before` also lists every paragraph whose break positions changed |
+| `ppt_audit.py` | Pre-proof report from a dump. A fonts · B same-level sizes · C alignment (1-3 pt) · D line breaks · E overflow · F empty band inside a visible box · G empty area at the bottom of a card · H unequal heights/gaps of side-by-side cards. `--before` also lists every paragraph whose break positions changed |
 | `ppt_fontfix.py` | Latin=Arial (or `--latin`) and Korean=`--ea` across slides, layouts, masters, themes and charts. Leaves symbol fonts alone. Merges weight-suffixed names into the family name. `--drop-embedded` removes embedded fonts |
 | `ppt_wrap.py` | Per shape: `wordwrap` (no mid-word breaks), `spc=-30` (tracking, in 1/100 pt), `sz=12` |
 | `ppt_break.py` | Insert a Shift+Enter line break before a given text inside a shape |

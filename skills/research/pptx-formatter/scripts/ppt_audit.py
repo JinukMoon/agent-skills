@@ -12,6 +12,10 @@
   D. 줄바꿈    단어 중간에서 끊김(영문·한글) / 마지막 줄에 1~2글자·짧은 한 단어만 남음 /
                --before 대비 줄 수가 바뀐 문단
   E. 넘침      글자가 상자 아래로 넘침(자동 맞춤 없음) / 슬라이드 밖으로 나감
+  F. 빈 공간    채우기·테두리가 보이는 상자인데 글자가 상자 높이의 일부만 차지해 위·아래에 큰 빈 띠가 남음
+               (예: 회색 체크 상자 안에 한 줄, 아래 절반이 비어 있음). 줄 수 추정이 틀려 상자가 커진 경우에 흔하다.
+  G. 카드 빈 영역 테두리가 있고 글자 없는 큰 카드(둥근 상자, 흰 채우기 포함) 안쪽 아래에 내용 없이 비어 있는 영역이 카드 높이의 25%·50pt 초과
+  H. 나란한 카드 같은 줄(위 좌표 ±3pt)에 놓인 카드끼리 높이가 3~20pt 다르거나, 카드 사이 간격이 3pt 넘게 다름
 """
 import argparse
 import collections
@@ -191,10 +195,54 @@ def audit(d, before=None, ea_main=None):
                     out["E"].append(f"s{s['n']} `{sh['name']}`: 글자가 상자 아래로 {sh['by'] + sh['bh'] - sh['y'] - sh['h']:.1f}pt 넘침")
                 if sh["bx"] < -1 or sh["by"] < -1 or sh["bx"] + sh["bw"] > W + 1 or sh["by"] + sh["bh"] > H + 1:
                     out["E"].append(f"s{s['n']} `{sh['name']}`: 글자가 슬라이드 밖으로 나감")
+    # ---- F. 보이는 상자 안의 빈 공간 (2026-11-19 추가: 회색 체크 상자 안 한 줄 + 아래 빈 띠를 못 잡았음)
+    for s in slides:
+        for sh in s["shapes"]:
+            if "bh" not in sh or sh["type"] == "cell" or not (sh.get("fill") or sh.get("line")):
+                continue
+            if sh.get("autosize") == 1 or sh["w"] < 60 or sh["h"] < 24:
+                continue
+            top = sh["by"] - sh["y"]
+            bot = sh["y"] + sh["h"] - (sh["by"] + sh["bh"])
+            line_h = sh["bh"] / max(1, sum(len([l for l in p.get("lines", []) if l.strip()]) for p in sh["paras"]))
+            gap = max(top, bot)
+            # 위·아래 여백 차이가 한 줄 높이의 0.9배(최소 14pt)를 넘으면 눈에 띄는 빈 띠 (2026-11-19: 75% 찬 상자 아래 35pt 띠를 놓쳐서 비율 조건 제거)
+            if abs(bot - top) > max(14, 0.9 * line_h):
+                where = "아래" if bot >= top else "위"
+                out["F"].append(f"s{s['n']} `{sh['name']}` \"{short(text_of(sh))}\": 글자 {sh['bh']:.0f}pt / 상자 {sh['h']:.0f}pt, "
+                                f"{where}에 {gap:.0f}pt 빈 띠 (위 {top:.0f} / 아래 {bot:.0f}) — 상자 높이를 줄이거나 세로 가운데 정렬")
+    # ---- G/H. 카드 (2026-11-19 추가: 지적받은 한 사례가 아니라 '빈 공간·균형' 종류 전체를 잡기 위해)
+    for s in slides:
+        top = [z for z in s["shapes"] if z["grp"] is None]
+        cards = [z for z in top if z.get("line") and not text_of(z).strip()
+                 and z["w"] >= 150 and z["h"] >= 150]
+        for c in cards:
+            inner = [z for z in top if z is not c and z not in cards
+                     and c["x"] - 2 <= z["x"] + z["w"] / 2 <= c["x"] + c["w"] + 2
+                     and c["y"] + 10 <= z["y"] + z["h"] / 2 <= c["y"] + c["h"] + 2]
+            if not inner:
+                continue
+            low = max(z["y"] + z["h"] for z in inner)
+            empty = c["y"] + c["h"] - low
+            if empty > max(50, 0.25 * c["h"]):
+                out["G"].append(f"s{s['n']} `{c['name']}`: 카드 아래 {empty:.0f}pt가 비어 있음 (카드 높이 {c['h']:.0f}pt의 {empty / c['h']:.0%}) — 내용을 키우거나 카드를 줄임")
+        rows = collections.defaultdict(list)
+        for c in cards:
+            rows[round(c["y"] / 3)].append(c)
+        for row in rows.values():
+            if len(row) < 2:
+                continue
+            row.sort(key=lambda z: z["x"])
+            hs = [z["h"] for z in row]
+            if 3 < max(hs) - min(hs) <= 20:
+                out["H"].append(f"s{s['n']}: 나란한 카드 높이가 {min(hs):.0f}~{max(hs):.0f}pt로 다름 — " + ", ".join(f"`{z['name']}` {z['h']:.0f}" for z in row))
+            gaps = [b["x"] - (a["x"] + a["w"]) for a, b in zip(row, row[1:])]
+            if len(gaps) >= 2 and max(gaps) - min(gaps) > 3:
+                out["H"].append(f"s{s['n']}: 카드 사이 간격이 {', '.join(f'{g:.0f}' for g in gaps)}pt로 고르지 않음")
     return out, ea_main
 
 
-TITLES = {"A": "글꼴 통일", "B": "같은 계층 글씨 크기", "C": "정렬", "D": "줄바꿈", "E": "상자 넘침"}
+TITLES = {"A": "글꼴 통일", "B": "같은 계층 글씨 크기", "C": "정렬", "D": "줄바꿈", "E": "상자 넘침", "F": "상자 안 빈 공간", "G": "카드 안 빈 영역", "H": "나란한 카드 균형"}
 
 
 def main():
@@ -205,7 +253,7 @@ def main():
     out, ea = audit(d, load(a.before) if a.before else None, a.ea)
     lines = [f"# PPT pre-proof 검수 — {len(d['slides'])}장", "",
              f"기준: 영문·숫자 = Arial, 한글 = {ea}. 슬라이드 번호 sN = 파일 안 순서(1부터, 표지 포함).", ""]
-    for k in "ABCDE":
+    for k in "ABCDEFGH":
         items = list(dict.fromkeys(out.get(k, [])))
         lines.append(f"## {k}. {TITLES[k]} — {len(items)}건")
         lines += [f"- {x}" for x in items] or ["- 없음"]
