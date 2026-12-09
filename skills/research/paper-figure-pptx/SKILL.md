@@ -33,6 +33,7 @@ description: >
 | `fig2pptx.py` | matplotlib `fig` → 편집 가능한 PPTX |
 | `pptx2figs.py` | 편집된 PPTX → PNG + SVG |
 | `pptx_crop_swap.py` | 패널 그림을 원본 렌더 + PowerPoint 자르기(srcRect)로 교체 |
+| `figure_density.py` | 최종 PNG의 패널 사이 빈 띠를 재서 참고 figure 41장과 비교 (`paper-figure-craft`) |
 
 **세션에서는 절대경로로 호출할 것.** 아래 `{PY}`, `{S}`는 first-run setup 값.
 
@@ -48,10 +49,17 @@ description: >
    SVG만 뽑는다. 손그림 도형이 섞인 덱의 SVG 우회에는 `pdftocairo`(poppler-utils)가 필요하다.
 4. 데이터 계열 팔레트 — 쓰고 싶은 팔레트가 있는지 묻는다. 없으면 아래 "색" 절의 기본 팔레트를 쓴다.
 
+## 무엇을 그릴지 = `paper-figure-craft` 스킬
+
+이 스킬은 **만드는 방법**이다. 패널 배치(격자), 구조 렌더 양식, 그래프 요령, workflow 그리기, 공백 기준처럼
+**어떻게 보여야 하는지**는 `paper-figure-craft` 스킬(Nature Catalysis·López·Choung figure 41장에서 학습)에 있다.
+논문 figure를 새로 설계하거나 레이아웃을 고칠 때는 둘을 같이 로드한다. 공백 검사: `{PY} {S}/figure_density.py <figure>_final.png`.
+
 ## Figure text policy (default)
 
 - 그림 안에 작은 설명문, 회색 각주, 방법론 부제, takeaway 문장을 넣지 않는다. 캡션이나 슬라이드 노트로 보낸다. 색이나 크기를 줄여도 예외가 아니다.
 - 패널별 제목을 달지 않는다. 패널 마커 `(a)`, `(b)`만 두고 설명은 캡션에서 한다.
+  - 예외: **개념·workflow·모식도 figure는 짧은 패널 제목을 달아도 된다** ("Explicit Solvation", "Training phase", 카드 위 가운데 제목 — Choung / Nature Catalysis 참고 figure 방식). 데이터 패널(그래프·스펙트럼·맵)에는 여전히 제목을 달지 않고, 그림 안 설명 문장은 어디서나 금지다.
 - 축 라벨·단위·눈금·범례·컬러바 라벨, 구조와 데이터를 잇는 짧은 식별자(MC step 번호 등)는 남기고, 아래 파이프라인대로 편집 가능하게 둔다.
 - 사용자가 특정 figure에 대해 명시적으로 예외를 요청하지 않는 한 이 기본값을 따른다.
 
